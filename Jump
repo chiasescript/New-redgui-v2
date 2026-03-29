@@ -1,0 +1,92 @@
+-- JUMP THREE FINAL FIXED - BY GEMINI
+local Player = game:GetService("Players").LocalPlayer
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+-- 1. TẠO GUI CHUẨN (Xám bo góc)
+if PlayerGui:FindFirstChild("JumpThreeMenu") then PlayerGui.JumpThreeMenu:Destroy() end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "JumpThreeMenu"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.Parent = PlayerGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0, 200, 0, 100)
+MainFrame.Position = UDim2.new(0.5, -100, 0.2, 0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+MainFrame.Active = true
+MainFrame.Draggable = true 
+MainFrame.Parent = ScreenGui
+
+local UICorner = Instance.new("UICorner")
+UICorner.CornerRadius = UDim.new(0, 15)
+UICorner.Parent = MainFrame
+
+local JumpButton = Instance.new("TextButton")
+JumpButton.Size = UDim2.new(0, 160, 0, 45)
+JumpButton.Position = UDim2.new(0.5, -80, 0.5, -22.5)
+JumpButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+JumpButton.Text = "Jump Three: OFF"
+JumpButton.TextColor3 = Color3.new(1, 1, 1)
+JumpButton.Font = Enum.Font.SourceSansBold
+JumpButton.TextSize = 18
+JumpButton.Parent = MainFrame
+
+local BtnCorner = Instance.new("UICorner")
+BtnCorner.CornerRadius = UDim.new(0, 10)
+BtnCorner.Parent = JumpButton
+
+-- 2. LOGIC NHẢY (DÙNG LỰC BODYVELOCITY)
+local isEnabled = false
+local jumpCount = 0 
+local MAX_JUMPS = 3 
+local JUMP_POWER = 60 -- Lực nhảy mạnh hơn một chút
+
+JumpButton.MouseButton1Click:Connect(function()
+    isEnabled = not isEnabled
+    JumpButton.Text = isEnabled and "Jump Three: ON" or "Jump Three: OFF"
+    JumpButton.BackgroundColor3 = isEnabled and Color3.fromRGB(0, 180, 100) or Color3.fromRGB(70, 70, 70)
+end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed or not isEnabled then return end
+    
+    if input.KeyCode == Enum.KeyCode.Space or input.UserInputType == Enum.UserInputType.Touch then
+        local Character = Player.Character
+        local Humanoid = Character and Character:FindFirstChild("Humanoid")
+        local RootPart = Character and Character:FindFirstChild("HumanoidRootPart")
+        
+        if Humanoid and RootPart then
+            -- Chỉ cho phép nhảy thêm khi đang ở trên không
+            if Humanoid.FloorMaterial == Enum.Material.Air then
+                if jumpCount < (MAX_JUMPS - 1) then
+                    jumpCount = jumpCount + 1
+                    
+                    -- Tạo lực đẩy cưỡng bức
+                    local bv = Instance.new("BodyVelocity")
+                    bv.MaxForce = Vector3.new(0, math.huge, 0) -- Chỉ tác động lực lên trục Y (chiều cao)
+                    bv.Velocity = Vector3.new(0, JUMP_POWER, 0)
+                    bv.Parent = RootPart
+                    
+                    -- Chạy animation nhảy
+                    Humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+                    
+                    -- Xóa lực sau 0.1 giây để nhân vật không bay luôn lên trời
+                    game:GetService("Debris"):AddItem(bv, 0.1)
+                end
+            end
+        end
+    end
+end)
+
+-- Reset số lần nhảy khi chạm đất (Kiểm tra liên tục)
+RunService.RenderStepped:Connect(function()
+    local Character = Player.Character
+    local Humanoid = Character and Character:FindFirstChild("Humanoid")
+    if Humanoid and Humanoid.FloorMaterial ~= Enum.Material.Air then
+        jumpCount = 0
+    end
+end)
+
